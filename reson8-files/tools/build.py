@@ -53,13 +53,13 @@ SDK_SHA256 = {
 PRODUCT = "FM-1_7992"               # AXIOM: package identity (BENCH 7990, Game of Life 7991). Was Kitten Rack's FM-1_790; (#79: Matryoshka = FM-1_7XY; M-VAVE stock 0XX, M-VAVE Open 8 + 6 digits,
                                      # Felucca 9XY); must match FELUCCA_ID in firmware/src/modular.c
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/modular.c)
-# WARP-8: its own identity carrying the version, as Game of Life's (https://thefirmwarehub.com/kb/#identity):
-# FM-1_650 + major, minor, patch as two digits each (0.3.0 = FM-1_650000300). Both come from the VERSION file.
+# RESON8: its own identity carrying the version (https://thefirmwarehub.com/kb/#identity; the hub takes 3 to 8 digits):
+# FM-1_658 + major as one digit, minor and patch as two each (1.0.1 = FM-1_65810001). Both come from the VERSION file.
 _VERSION_FILE = Path(__file__).resolve().parents[1] / "VERSION"
 if _VERSION_FILE.exists():
     _v = (_VERSION_FILE.read_text().strip().split(".") + ["0", "0"])[:3]
-    # RESON8 is FM-1_650 (one firmware since 0.8)
-    PRODUCT = "FM-1_650" + "".join(f"{int(x):02d}" for x in _v)
+    PRODUCT = "FM-1_658" + f"{int(_v[0]) % 10}{int(_v[1]):02d}{int(_v[2]):02d}"
+    assert len(PRODUCT) - len("FM-1_") <= 8, PRODUCT
     VERSION = "v" + ".".join(_v)
 
 

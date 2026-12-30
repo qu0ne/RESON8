@@ -5,10 +5,10 @@
  * GPL-3.0. Everything above the drivers is WARP-8's own (src/warp8/), on AXIOM's graphics and DSP toolkit.
  * WARP-8 firmware: one compilation unit (the HAL is header-only). */
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_650010001"   /* WARP-8: FM-1_650 + the version; build.py sets it from VERSION */
+#define FELUCCA_ID "FM-1_65810002"   /* RESON8: FM-1_658 + the version (3 to 8 digits, as the hub asks); build.py sets it from VERSION */
 #endif
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "v1.0.1"
+#define FELUCCA_VERSION "v1.0.2"
 #endif
 #define AX_VERSION FELUCCA_VERSION
 #define FELUCCA_FLASH 1

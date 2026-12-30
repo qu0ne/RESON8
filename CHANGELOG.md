@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-29)
+
+- New firmware identity, FM-1_658 plus the version (1.0.2 is FM-1_65810002), so it fits The FM-1 Firmware Hub's 3 to 8 digits. Nothing else changes.
+
 ## 1.0.1 (2026-12-29)
 
 - **PREVIEW option** (GLO > OPTIONS), off by default. When on and stopped, a sound you turn on EDIT plays when the knob comes to rest, at the last note you played on that track, so you stay in your key. When off, nothing plays until you press a key. PRESET's new sound follows the same setting.
