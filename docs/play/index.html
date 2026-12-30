@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RESON8 · play it in the browser</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="RESON8, a hybrid 8-track drum and synth computer for the M-VAVE FM-1, running in your browser: the firmware's own code compiled to WebAssembly.">
+<style>
+:root{--bg:#000;--panel:#0d0d0d;--face:#161616;--edge:#262626;--dim:#6f6f6f;--text:#e9e6dc;--acc:#dcf000;--acc2:#ff7a1a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:12px/1.45 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.03em}
+header{display:flex;align-items:baseline;gap:22px;padding:18px 26px 14px;border-bottom:1px dotted var(--edge);flex-wrap:wrap}
+.logo{font:700 30px/1 "Arial Narrow","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em}
+.logo b{color:var(--acc)}
+.sub{color:var(--dim);text-transform:uppercase;font-size:11px}
+header nav{margin-left:auto;display:flex;gap:16px;text-transform:uppercase;font-size:11px}
+a{color:var(--text);text-decoration:none;border-bottom:1px dotted var(--dim)}
+a:hover{color:var(--acc);border-color:var(--acc)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:26px;padding:22px 26px 40px;align-items:start}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+/* the FM-1 */
+.fm1{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:22px 22px 18px;max-width:980px;margin:0 auto;width:100%;user-select:none;-webkit-user-select:none;touch-action:none}
+.top{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:9px}
+.screen{position:relative;width:min(480px,46vw);aspect-ratio:1;background:#000;border:1px solid var(--edge);border-radius:4px;overflow:hidden}
+.screen canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.power{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.82);cursor:pointer;text-align:center;padding:20px}
+.power b{font:700 22px/1 "Arial Narrow",Arial,sans-serif;color:var(--acc);letter-spacing:.02em}
+.power span{color:var(--dim);text-transform:uppercase;font-size:11px}
+.enc{display:flex;align-items:stretch;height:34px;border:1px solid var(--edge);border-radius:17px;background:var(--face);overflow:hidden;cursor:ns-resize}
+.enc i{font-style:normal;width:34px;display:flex;align-items:center;justify-content:center;color:var(--dim);cursor:pointer;font-size:15px}
+.enc i:hover{color:var(--acc)}
+.enc span{flex:1;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.08em}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
+.btn{height:32px;border:1px solid var(--edge);border-radius:6px;background:var(--face);display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.08em;cursor:pointer;color:#8a8a8a;transition:color .05s,box-shadow .05s}
+.btn.lit{color:var(--text);box-shadow:inset 0 0 0 1px #3a3a3a}
+.btn.glow{color:#b9b9b9}
+.btn.down{background:#222;border-color:var(--acc);color:var(--acc)}
+.btn.latch{border-color:var(--acc2)}
+.btn[data-b="12"].lit{color:var(--acc)}
+.btn[data-b="13"].lit{color:#ff5a4a}
+.master{margin-top:8px}
+.master label{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;text-transform:uppercase;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.oct{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+/* the keys: 16 white, 11 black, F3 to G5 */
+.keys{position:relative;height:118px;margin-top:22px}
+.white{position:absolute;bottom:0;height:62px;border:1px solid var(--edge);border-radius:0 0 7px 7px;background:#1a1a1a;cursor:pointer}
+.black{position:absolute;top:0;height:46px;border:1px solid var(--edge);border-radius:7px;background:#101010;cursor:pointer}
+.key.glow{background:#2b2f12}
+.key.lit{background:#5d6a00;border-color:#7d8c00}
+.key.down{background:var(--acc);border-color:var(--acc)}
+.keys .tag{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:9px;color:#555;pointer-events:none}
+/* the side */
+aside{display:flex;flex-direction:column;gap:18px}
+aside h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--acc)}
+aside p{margin:0 0 6px;color:#a9a69c}
+aside .row{display:flex;gap:6px;flex-wrap:wrap}
+aside button,aside select{background:var(--face);color:var(--text);border:1px solid var(--edge);font:inherit;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:6px 9px;cursor:pointer;border-radius:4px}
+aside button:hover{border-color:var(--acc);color:var(--acc)}
+aside select{width:100%;text-transform:none}
+kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--edge);border-radius:3px;background:var(--face);color:var(--text);font:inherit;font-size:10px;text-align:center}
+.note{color:var(--dim);font-size:11px}
+#status{color:var(--dim);text-transform:uppercase;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">RESON<b>8</b></div>
+  <div class="sub">Hybrid 8 track drum / synth computer · in the browser · <span id="ver"></span></div>
+  <nav>
+    <a href="https://github.com/qu0ne/RESON8">GitHub</a>
+    <a href="https://github.com/qu0ne/RESON8/blob/main/MANUAL.md">Manual</a>
+    <a href="https://thefirmwarehub.com/">Put it on your FM-1</a>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="fm1" id="fm1">
+    <div class="top">
+      <div class="col">
+        <div class="enc" data-e="0"><i data-d="-1">−</i><span>SELECT</span><i data-d="1">+</i></div>
+        <div class="enc" data-e="1"><i data-d="-1">−</i><span>ALGO</span><i data-d="1">+</i></div>
+        <div class="enc" data-e="6"><i data-d="-1">−</i><span>PRESET</span><i data-d="1">+</i></div>
+        <div class="master"><label><span>Master</span><span id="mv">80%</span></label><input type="range" id="master" min="0" max="100" value="80"></div>
+        <div class="oct"><div class="btn" data-b="0">OCT−</div><div class="btn" data-b="1">OCT+</div></div>
+      </div>
+      <div class="screen">
+        <canvas id="lcd" width="240" height="240"></canvas>
+        <div class="power" id="power"><b>SWITCH ON</b><span>Click to start RESON8 with sound</span></div>
+      </div>
+      <div class="col">
+        <div class="enc" data-e="2"><i data-d="-1">−</i><span>K1</span><i data-d="1">+</i></div>
+        <div class="enc" data-e="3"><i data-d="-1">−</i><span>K2</span><i data-d="1">+</i></div>
+        <div class="enc" data-e="4"><i data-d="-1">−</i><span>K3</span><i data-d="1">+</i></div>
+        <div class="enc" data-e="5"><i data-d="-1">−</i><span>K4</span><i data-d="1">+</i></div>
+        <div class="btns">
+          <div class="btn" data-b="2">FX</div><div class="btn" data-b="8">HOME</div>
+          <div class="btn" data-b="3">SEL</div><div class="btn" data-b="9">SAVE</div>
+          <div class="btn" data-b="4">ENV</div><div class="btn" data-b="10">ARP</div>
+          <div class="btn" data-b="5">LFO</div><div class="btn" data-b="11">SEQ</div>
+          <div class="btn" data-b="6">EDIT</div><div class="btn" data-b="12">PLAY</div>
+          <div class="btn" data-b="7">GLO</div><div class="btn" data-b="13">REC</div>
+        </div>
+      </div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <aside>
+    <div>
+      <h3>Power</h3>
+      <p id="status">Off</p>
+      <div class="row"><button id="reset">Restart</button><button id="erase">New FM-1</button></div>
+      <p class="note">Restart keeps what you saved. New FM-1 forgets it all and starts as a new unit, with the starter project.</p>
+    </div>
+    <div>
+      <h3>MIDI in</h3>
+      <select id="midi"><option value="">Off</option></select>
+      <p class="note">A keyboard or a sequencer: channels 1 to 8 play tracks 1 to 8, and its clock can run RESON8 (GLO &gt; SETUP K3).</p>
+    </div>
+    <div>
+      <h3>Playing it</h3>
+      <p><b>Buttons and keys:</b> click or touch; several fingers hold several. <kbd>Shift</kbd>+click holds a button down until you click it again, for SEL shortcuts with a mouse.</p>
+      <p><b>Knobs:</b> − and +, the mouse wheel over them, or drag up and down.</p>
+      <p><b>Computer keys:</b> <kbd>Z</kbd>…<kbd>/</kbd> and <kbd>Q</kbd>…<kbd>Y</kbd> the white keys, <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>L</kbd> <kbd>;</kbd> <kbd>'</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>6</kbd> the black ones, <kbd>Space</kbd> SEL, <kbd>Enter</kbd> PLAY.</p>
+      <p class="note">What you save stays in this browser. The full manual is on the unit at GLO &gt; MANUAL.</p>
+    </div>
+  </aside>
+</div>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const STORE_LEN = 0xE0000 - 0x97000, KEY = 'reson8.flash';
+let ctx = null, node = null, module = null, on = false;
+
+/* the keys: F3..G5 */
+const keysEl = $('#keys'), keyEls = [];
+(function buildKeys() {
+  const black = [1, 3, 5, 8, 10];
+  let w = 0;
+  const whites = 16, ww = 100 / whites;
+  for (let k = 0; k < 27; k++) {
+    const n = (k + 5) % 12, isB = black.includes(n), el = document.createElement('div');
+    el.className = 'key ' + (isB ? 'black' : 'white');
+    el.dataset.k = k;
+    if (isB) { el.style.left = (w * ww - ww * 0.32) + '%'; el.style.width = (ww * 0.64) + '%'; }
+    else { el.style.left = (w * ww) + '%'; el.style.width = (ww - 0.5) + '%'; if (n === 0) el.innerHTML = '<span class="tag">C' + (3 + Math.floor((k + 5) / 12) - 0) + '</span>'; w++; }
+    keysEl.appendChild(el); keyEls[k] = el;
+  }
+})();
+
+const send = (m) => { if (node) node.port.postMessage(m); };
+const held = new Map();   // pointerId -> key or button element
+function keyDown(el) { el.classList.add('down'); send({ t: 'k', k: +el.dataset.k, down: 1 }); }
+function keyUp(el) { el.classList.remove('down'); send({ t: 'k', k: +el.dataset.k, down: 0 }); }
+function btnDown(el) { el.classList.add('down'); send({ t: 'b', id: +el.dataset.b, down: 1 }); }
+function btnUp(el) { el.classList.remove('down'); send({ t: 'b', id: +el.dataset.b, down: 0 }); }
+
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.key,.btn');
+  if (!el || !on) return;
+  e.preventDefault();
+  if (el.classList.contains('btn')) {
+    if (e.shiftKey) { if (el.classList.toggle('latch')) btnDown(el); else btnUp(el); return; }
+    if (el.classList.contains('latch')) { el.classList.remove('latch'); btnUp(el); return; }
+    btnDown(el);
+  } else keyDown(el);
+  held.set(e.pointerId, el);
+});
+document.addEventListener('pointermove', (e) => {           // a finger sliding along the keys plays each key it reaches
+  const el = held.get(e.pointerId);
+  if (!el || !el.classList.contains('key')) return;
+  const to = document.elementFromPoint(e.clientX, e.clientY);
+  const k = to && to.closest('.key');
+  if (k && k !== el) { keyUp(el); keyDown(k); held.set(e.pointerId, k); }
+});
+const release = (e) => { const el = held.get(e.pointerId); if (!el) return; held.delete(e.pointerId); if (el.classList.contains('key')) keyUp(el); else btnUp(el); };
+document.addEventListener('pointerup', release);
+document.addEventListener('pointercancel', release);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.fm1')) e.preventDefault(); });
+
+/* the knobs: − / +, the wheel, a drag */
+document.querySelectorAll('.enc').forEach((enc) => {
+  const k = +enc.dataset.e;
+  let rep = null, dragY = null, acc = 0;
+  enc.querySelectorAll('i').forEach((i) => {
+    const d = +i.dataset.d;
+    i.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (!on) return; send({ t: 'e', k, d }); let n = 0; rep = setInterval(() => send({ t: 'e', k, d: d * (++n > 8 ? 3 : 1) }), 90); });
+  });
+  const stop = () => { clearInterval(rep); rep = null; };
+  enc.addEventListener('pointerup', stop); enc.addEventListener('pointerleave', stop);
+  enc.addEventListener('wheel', (e) => { e.preventDefault(); if (on) send({ t: 'e', k, d: e.deltaY < 0 ? 1 : -1 }); }, { passive: false });
+  enc.querySelector('span').addEventListener('pointerdown', (e) => { e.preventDefault(); dragY = e.clientY; acc = 0; enc.setPointerCapture(e.pointerId); });
+  enc.addEventListener('pointermove', (e) => { if (dragY === null || !on) return; acc += dragY - e.clientY; dragY = e.clientY; while (Math.abs(acc) >= 6) { const d = acc > 0 ? 1 : -1; send({ t: 'e', k, d }); acc -= d * 6; } });
+  enc.addEventListener('pointerup', () => { dragY = null; });
+});
+
+/* the computer's keys */
+const KB = { z: 0, s: 1, x: 2, d: 3, c: 4, f: 5, v: 6, b: 7, h: 8, n: 9, j: 10, m: 11, ',': 12, l: 13, '.': 14, ';': 15, '/': 16, "'": 17, q: 18, w: 19, '3': 20, e: 21, '4': 22, r: 23, t: 24, '6': 25, y: 26 };
+const down = new Set();
+document.addEventListener('keydown', (e) => {
+  if (!on || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('select')) return;
+  const c = e.key.toLowerCase();
+  if (down.has(c)) { if (c in KB || c === ' ' || c === 'enter') e.preventDefault(); return; }
+  if (c in KB) { down.add(c); keyDown(keyEls[KB[c]]); e.preventDefault(); }
+  else if (c === ' ') { down.add(c); btnDown($('.btn[data-b="3"]')); e.preventDefault(); }
+  else if (c === 'enter') { down.add(c); btnDown($('.btn[data-b="12"]')); e.preventDefault(); }
+});
+document.addEventListener('keyup', (e) => {
+  const c = e.key.toLowerCase();
+  if (!down.delete(c)) return;
+  if (c in KB) keyUp(keyEls[KB[c]]);
+  else if (c === ' ') btnUp($('.btn[data-b="3"]'));
+  else if (c === 'enter') btnUp($('.btn[data-b="12"]'));
+});
+
+/* the screen and the lights */
+const lcd = $('#lcd'), g = lcd.getContext('2d'), img = g.createImageData(240, 240);
+function draw(fb, leds) {
+  const d = img.data;
+  for (let i = 0, j = 0; i < 240 * 240; i++, j += 4) {
+    const c = (fb[2 * i] << 8) | fb[2 * i + 1];
+    d[j] = (c >> 8) & 0xF8; d[j + 1] = (c >> 3) & 0xFC; d[j + 2] = (c << 3) & 0xF8; d[j + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const bit = (lo, hi, n) => (n < 32 ? (lo >>> n) & 1 : (hi >>> (n - 32)) & 1);
+  document.querySelectorAll('.btn').forEach((el) => { const b = +el.dataset.b; el.classList.toggle('lit', !!bit(leds[0], leds[1], b)); el.classList.toggle('glow', !!bit(leds[2], leds[3], b)); });
+  for (let k = 0; k < 27; k++) { keyEls[k].classList.toggle('lit', !!bit(leds[0], leds[1], 14 + k)); keyEls[k].classList.toggle('glow', !!bit(leds[2], leds[3], 14 + k)); }
+}
+
+/* the flash, kept in this browser */
+function loadFlash() {
+  try { const s = localStorage.getItem(KEY); if (!s) return null; const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); return b.length === STORE_LEN ? b.buffer : null; } catch (e) { return null; }
+}
+function saveFlash(f) {
+  try { let s = ''; for (let i = 0; i < f.length; i += 0x8000) s += String.fromCharCode.apply(null, f.subarray(i, i + 0x8000)); localStorage.setItem(KEY, btoa(s)); } catch (e) { $('#status').textContent = 'On · this browser could not keep the save'; }
+}
+
+async function start(fresh) {
+  if (!module) module = await WebAssembly.compileStreaming(fetch('reson8.wasm')).catch(async () => WebAssembly.compile(await (await fetch('reson8.wasm')).arrayBuffer()));
+  if (!ctx) {
+    ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
+    await ctx.audioWorklet.addModule('worklet.js');
+  }
+  if (node) { node.disconnect(); node.port.onmessage = null; node = null; }
+  node = new AudioWorkletNode(ctx, 'reson8', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { module, flash: fresh ? null : loadFlash() } });
+  node.port.onmessage = (e) => {
+    const m = e.data;
+    if (m.t === 'fb') draw(m.fb, m.leds);
+    else if (m.t === 'flash') saveFlash(new Uint8Array(m.flash));
+    else if (m.t === 'ready') { $('#ver').textContent = m.version; }
+    else if (m.t === 'sysex' && midiOut) { try { midiOut.send(m.data); } catch (_) {} }
+  };
+  node.connect(ctx.destination);
+  await ctx.resume();
+  setMaster();
+  on = true;
+  $('#power').style.display = 'none';
+  $('#status').textContent = 'On · 44.1 kHz';
+}
+function setMaster() { const v = +$('#master').value / 100; $('#mv').textContent = Math.round(v * 100) + '%'; send({ t: 'm', q12: Math.round(v * v * 4088) }); }
+$('#master').addEventListener('input', setMaster);
+$('#power').addEventListener('click', () => start(false).catch((e) => { $('#status').textContent = 'Could not start: ' + e.message; }));
+$('#reset').addEventListener('click', () => { if (ctx) start(false); });
+$('#erase').addEventListener('click', () => { if (!confirm('Forget everything saved in this browser and start as a new FM-1?')) return; try { localStorage.removeItem(KEY); } catch (_) {} if (ctx) start(true); });
+
+/* before it is switched on: the splash, drawn by the firmware itself */
+(async () => {
+  try {
+    module = await WebAssembly.compileStreaming(fetch('reson8.wasm')).catch(async () => WebAssembly.compile(await (await fetch('reson8.wasm')).arrayBuffer()));
+    const x = new WebAssembly.Instance(module, {}).exports;
+    x.w8w_boot(1);
+    draw(new Uint8Array(x.memory.buffer, x.w8w_fb(), 240 * 240 * 2), [0, 0, 0, 0]);
+    let p = x.w8w_version(), s = '', m = new Uint8Array(x.memory.buffer); while (m[p]) s += String.fromCharCode(m[p++]);
+    $('#ver').textContent = s;
+  } catch (e) { $('#status').textContent = 'This browser cannot run it: ' + e.message; }
+})();
+
+/* MIDI in */
+let midiIn = null, midiOut = null, access = null;
+$('#midi').addEventListener('focus', async () => {
+  if (access || !navigator.requestMIDIAccess) return;
+  try { access = await navigator.requestMIDIAccess({ sysex: false }); } catch (_) { return; }
+  const sel = $('#midi');
+  for (const i of access.inputs.values()) { const o = document.createElement('option'); o.value = i.id; o.textContent = i.name; sel.appendChild(o); }
+});
+$('#midi').addEventListener('change', (e) => {
+  if (midiIn) midiIn.onmidimessage = null;
+  midiIn = access && e.target.value ? access.inputs.get(e.target.value) : null;
+  if (midiIn) midiIn.onmidimessage = (m) => send({ t: 'midi', data: Array.from(m.data) });
+});
+</script>
+</body>
+</html>

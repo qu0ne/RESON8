@@ -2,7 +2,8 @@
 
 ## 1.0.2 (2026-12-29)
 
-- New firmware identity, FM-1_658 plus the version (1.0.2 is FM-1_65810002), so it fits The FM-1 Firmware Hub's 3 to 8 digits. Nothing else changes.
+- New firmware identity, FM-1_658 plus the version (1.0.2 is FM-1_65810002), so it fits The FM-1 Firmware Hub's 3 to 8 digits. Nothing else changes on the unit.
+- RESON8 in the browser: docs/play, the firmware compiled to WebAssembly with an on-screen FM-1.
 
 ## 1.0.1 (2026-12-29)
 

@@ -27,6 +27,8 @@ RESON8 turns the FM-1 into an eight track groovebox. Each track has its own synt
 
 The FM-1 shows up on the computer as **FM-1 RESON8**, for MIDI and for audio.
 
+**[Play it in your browser](https://qu0ne.github.io/RESON8/play/)**: the firmware's own code, compiled to WebAssembly, with an on-screen FM-1 (Chrome, Edge, Firefox or Safari).
+
 ## Screens
 
 | | | |
@@ -60,7 +62,7 @@ The first build downloads the JieLi toolchain, the parts of the AC79 SDK it need
 - `build-inside-linux.sh` — resets Kitten Rack to the pinned commit, lays `reson8-files/` over it, and builds.
 - `companion/` — the companion web app and its tests.
 - `defaults/` — the starter project and default patches built into the firmware (`reson8-files/tools/mk_defaults.py` turns them into `w8_defaults.h`).
-- `docs/` — the card picture and screens.
+- `docs/` — the card picture, the screens, and `docs/play/`, the browser player (GitHub Pages). `sh reson8-files/tools/wasm/build.sh` rebuilds its `reson8.wasm` from the same source (needs clang and wasm-ld).
 
 ### Tests
 

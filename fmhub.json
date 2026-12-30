@@ -4,6 +4,7 @@
   "author": "r0dian / qu0ne",
   "kinds": ["groove", "drums", "synth"],
   "devices": ["m-vave-fm-1"],
+  "play": "https://qu0ne.github.io/RESON8/play/",
   "image": "docs/card.png",
   "color": "#DCF000",
   "sounds": "own",
