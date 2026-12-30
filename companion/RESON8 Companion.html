@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RESON8 Companion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#000;--panel:#121212;--line:#2a2a2a;--dim:#7c7c7c;--text:#e9e6dc;--acc:#dcf000;--acc2:#ff7a1a;--red:#ff3b30;--ink:#000}
+*{box-sizing:border-box}
+input[type=checkbox]{accent-color:var(--acc)}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.02em}
+header{display:flex;align-items:flex-end;gap:24px;padding:22px 28px 16px;border-bottom:1px dotted var(--line)}
+.logo{font:700 34px/1 "Arial Narrow","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em}
+.logo b{color:var(--acc);font-weight:700}
+.sub{color:var(--dim);text-transform:uppercase;font-size:11px;padding-bottom:4px}
+.status{margin-left:auto;text-align:right;text-transform:uppercase;font-size:11px;color:var(--dim)}
+.status .s{color:var(--text);font-size:13px}
+.status .s.on{color:var(--acc)} .status .s.err{color:var(--red)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:22px 28px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+h2{margin:0 0 10px;font:600 12px/1 inherit;text-transform:uppercase;color:var(--acc);letter-spacing:.08em;display:flex;gap:12px;align-items:baseline}
+h2 span{color:var(--dim);font-weight:400}
+.grid{display:grid;gap:3px}
+.proj{grid-template-columns:repeat(8,1fr)}
+.slot{background:var(--panel);border:1px solid transparent;padding:6px 7px;min-height:48px;cursor:pointer;user-select:none;position:relative}
+.slot .n{color:var(--dim);font-size:10px}
+.slot .v{font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.empty .v{color:#444}
+.slot.cur::after{content:"";position:absolute;right:5px;top:6px;width:5px;height:5px;background:var(--acc2)}
+.slot.sel{border-color:var(--acc)}
+.slot.sel .n{color:var(--acc)}
+.patch{grid-template-columns:repeat(8,1fr)}
+.patch .slot{min-height:34px;padding:4px 6px}
+.tag{font-size:9px;color:var(--dim);float:right}
+.tag.va{color:var(--acc2)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+button,.file{background:var(--panel);color:var(--text);border:1px solid var(--line);font:inherit;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:7px 11px;cursor:pointer}
+button:hover:not(:disabled),.file:hover{border-color:var(--acc);color:var(--acc)}
+button:disabled{opacity:.35;cursor:default}
+button.go{background:var(--acc);color:var(--ink);border-color:var(--acc)}
+button.go:hover:not(:disabled){filter:brightness(1.1);color:var(--ink)}
+.file input{display:none}
+.note{color:var(--dim);font-size:11px;margin-top:8px}
+#incoming{grid-column:1/-1;border-top:1px dotted var(--line);padding-top:18px;display:none}
+#incoming table{border-collapse:collapse;width:100%;max-width:900px}
+#incoming td,#incoming th{padding:4px 10px 4px 0;text-align:left;font-weight:400;border-bottom:1px solid #161616}
+#incoming th{color:var(--dim);font-size:10px;text-transform:uppercase}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);font:inherit;font-size:11px;padding:3px 4px}
+.warn{color:var(--acc2)}
+#log{position:fixed;left:0;right:0;bottom:0;background:#0b0b0b;border-top:1px solid var(--line);padding:8px 28px;font-size:11px;color:var(--dim);display:flex;gap:16px;align-items:center}
+#log .msg{flex:1}
+#prog{width:220px;height:4px;background:var(--line)}
+#prog i{display:block;height:100%;width:0;background:var(--acc)}
+body{padding-bottom:44px}
+.hint{padding:40px 28px;color:var(--dim);max-width:640px}
+.hint b{color:var(--text);font-weight:400}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="logo">RESON<b>8</b></div></div>
+  <div class="sub">Companion · projects &amp; sounds</div>
+  <div class="status"><div class="s" id="st">NOT CONNECTED</div><div id="st2">USB, CHROME OR EDGE</div></div>
+  <button class="go" id="connect">Connect</button>
+</header>
+
+<div class="hint" id="hint">
+  Plug the FM-1 in with USB and press <b>Connect</b>. The browser asks once to let this page talk to MIDI devices with system exclusive messages: allow it.
+  This page needs Chrome or Edge (Windows or Mac). It sends nothing anywhere else: files stay on this computer.
+</div>
+
+<main id="ui" style="display:none">
+  <section>
+    <h2>Projects <span id="pcount"></span></h2>
+    <div class="grid proj" id="projs"></div>
+    <div class="bar">
+      <button id="pSave" disabled>Save selected</button>
+      <button id="pAll">Save all projects</button>
+      <button id="pNone">Clear selection</button>
+    </div>
+    <div class="note">The FM-1 sends what it has saved. To include your latest changes, save on the FM-1 first. The orange mark is the project in hand.</div>
+  </section>
+  <section>
+    <h2>Sound patches <span id="tcount"></span></h2>
+    <div class="grid patch" id="patches"></div>
+    <div class="bar">
+      <button id="tSave" disabled>Save selected</button>
+      <button id="tAll">Save all patches</button>
+      <button id="tNone">Clear selection</button>
+    </div>
+  </section>
+  <section style="grid-column:1/-1">
+    <div class="bar" style="margin:0">
+      <button id="everything">Save everything (all projects + all patches)</button>
+      <label class="file">Open a file to send…<input type="file" id="open" accept=".reson8,application/json"></label>
+      <button id="refresh">Read the FM-1 again</button>
+    </div>
+  </section>
+  <section id="incoming"></section>
+</main>
+
+<div id="log"><span class="msg" id="msg">Ready.</span><div id="prog"><i></i></div></div>
+
+<script>
+"use strict";
+/* ---- the link: SysEx F0 7D 52 38 <7-bit packed: cmd, seq, args> F7; one answer per message (cmd|0x40, seq, status, data) ---- */
+const LK = {HELLO:1, PINFO:2, FREAD:3, WBEGIN:4, WDATA:5, WEND:6, PGET:7, PPUT:8, PSAVE:9};
+const LK_ST = ["OK", "NOT ACCEPTED", "THE FM-1 IS PLAYING: PRESS STOP", "THE FM-1'S MEMORY IS FULL", "THE FM-1 COULD NOT WRITE IT", "NOT THERE", "OUT OF ORDER"];
+const CHUNK = 512, PT_NAME = 10;
+
+function pack7(b){const o=[];let acc=0,nb=0;for(const x of b){acc|=x<<nb;nb+=8;while(nb>=7){o.push(acc&127);acc>>>=7;nb-=7;}}if(nb)o.push(acc&127);return o;}
+function unpack7(b){const o=[];let acc=0,nb=0;for(const x of b){acc|=(x&127)<<nb;nb+=7;if(nb>=8){o.push(acc&255);acc>>>=8;nb-=8;}}return Uint8Array.from(o);}
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(const x of b)c=CRCT[(c^x)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+const u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+const p32=v=>[v&255,v>>>8&255,v>>>16&255,v>>>24&255];
+
+class Link{
+  constructor(send){this.send=send;this.seq=0;this.wait=null;}
+  take(data){                                   /* a SysEx from the FM-1 */
+    if(data.length<6||data[0]!==0xF0||data[1]!==0x7D||data[2]!==0x52||data[3]!==0x38)return;
+    const r=unpack7(data.subarray(4,data.length-1));
+    if(this.wait&&r[0]===(this.wait.cmd|0x40)&&r[1]===this.wait.seq){const w=this.wait;this.wait=null;clearTimeout(w.t);w.ok({st:r[2],d:r.subarray(3)});}
+  }
+  ask(cmd,args=[],ms=3000){
+    return new Promise((ok,no)=>{
+      this.seq=(this.seq+1)&127;
+      const t=setTimeout(()=>{this.wait=null;no(new Error("THE FM-1 DID NOT ANSWER"));},ms);
+      this.wait={cmd,seq:this.seq,ok,t};
+      this.send([0xF0,0x7D,0x52,0x38,...pack7([cmd,this.seq,...args]),0xF7]);
+    });
+  }
+  async must(cmd,args,ms){const r=await this.ask(cmd,args,ms);if(r.st)throw new Error(LK_ST[r.st]||("ERROR "+r.st));return r.d;}
+  async hello(){
+    const d=await this.must(LK.HELLO);
+    return {ver:new TextDecoder().decode(d.subarray(0,12)).replace(/\0.*$/,""),nproj:d[12],npatch:d[13],used:u32(d,14),slot:d[18],run:!!d[19],patchSize:d[20],free:d[21],link:d[22]};
+  }
+  async pinfo(id){const r=await this.ask(LK.PINFO,[id]);if(r.st)return null;return {pats:r.d[0],bpm:r.d[1],size:u32(r.d,2)};}
+  async readProject(id,size,prog){
+    const out=new Uint8Array(size);let at=0;
+    while(at<size){const d=await this.must(LK.FREAD,[id,...p32(at),CHUNK&255,CHUNK>>8]);if(u32(d,0)!==at)throw new Error("OUT OF ORDER");const k=d.length-4;if(!k)throw new Error("SHORT READ");out.set(d.subarray(4),at);at+=k;prog&&prog(at/size);}
+    return out;
+  }
+  async writeProject(id,bytes,prog){
+    await this.must(LK.WBEGIN,[id,...p32(bytes.length),...p32(crc32(bytes))]);
+    for(let at=0;at<bytes.length;at+=CHUNK){await this.must(LK.WDATA,[...p32(at),...bytes.subarray(at,at+CHUNK)]);prog&&prog(Math.min(1,(at+CHUNK)/bytes.length));}
+    await this.must(LK.WEND,[],8000);
+  }
+  async getPatch(k){const d=await this.must(LK.PGET,[k]);return {used:!!d[0],role:d[1],eng:d[2],name:new TextDecoder().decode(d.subarray(3,3+PT_NAME)).replace(/\0.*$/,"").trim(),rec:d.slice(3+PT_NAME)};}
+  async putPatch(k,rec){await this.must(LK.PPUT,[k,...rec]);}
+  async savePatches(){await this.must(LK.PSAVE,[],8000);}
+}
+
+/* ---- files: JSON, the bytes in base64 ---- */
+const b64=b=>{let s="";for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function fileOf(kind,projects,patches,fw,patchSize){
+  return {format:"reson8",version:1,kind,fw,created:new Date().toISOString(),patchSize,
+    projects:projects.map(p=>({slot:p.slot+1,bpm:p.bpm,patterns:p.pats,data:b64(p.data)})),
+    patches:patches.map(p=>({slot:p.slot+1,name:p.name,engine:p.eng?"VA":"DRUM",role:p.role,data:b64(p.rec)}))};
+}
+function readFile(j){
+  if(!j||j.format!=="reson8")throw new Error("NOT A RESON8 FILE");
+  return {kind:j.kind,fw:j.fw,patchSize:j.patchSize,
+    projects:(j.projects||[]).map(p=>({slot:p.slot-1,bpm:p.bpm,pats:p.patterns,data:unb64(p.data)})),
+    patches:(j.patches||[]).map(p=>({slot:p.slot-1,name:p.name||"",eng:p.engine==="VA"?1:0,role:p.role|0,rec:unb64(p.data)}))};
+}
+function download(name,obj){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const stamp=()=>new Date().toISOString().slice(0,10);
+
+/* ---- the page ---- */
+const $=id=>document.getElementById(id);
+let link=null,dev=null,projs=[],pats=[],selP=new Set(),selT=new Set(),incoming=null,busy=false;
+const say=(t,err)=>{$("msg").textContent=t;$("msg").style.color=err?"var(--red)":"";};
+const prog=f=>{$("prog").firstChild.style.width=(f*100).toFixed(1)+"%";};
+
+async function job(label,fn){
+  if(busy)return;busy=true;
+  document.querySelectorAll("button").forEach(b=>b.disabled=true);say(label+"…");prog(0);
+  try{await fn();}catch(e){say(e.message||String(e),true);}
+  finally{busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);sync();}
+}
+
+async function connect(){
+  if(!navigator.requestMIDIAccess){say("THIS BROWSER HAS NO WEB MIDI: USE CHROME OR EDGE",true);return;}
+  let m;try{m=await navigator.requestMIDIAccess({sysex:true});}catch(e){say("MIDI WITH SYSEX WAS NOT ALLOWED",true);return;}
+  /* the FM-1 is whichever port answers (Windows may still call it KittenRack, or "2- FM-1"): likely names first */
+  const outs=[...m.outputs.values()],ins=[...m.inputs.values()];
+  const score=p=>/FM-1|RESON8|KITTEN/i.test(p.name||"")?0:1;
+  outs.sort((a,b)=>score(a)-score(b));
+  say("LOOKING FOR THE FM-1…");
+  for(const out of outs){
+    const l=new Link(b=>{try{out.send(b);}catch(e){}});
+    ins.forEach(i=>i.onmidimessage=e=>l.take(e.data));
+    try{await l.ask(LK.HELLO,[],700);link=l;
+      m.onstatechange=e=>{if(e.port===out&&e.port.state==="disconnected"){$("st").textContent="DISCONNECTED";$("st").className="s err";}};
+      break;}catch(e){}
+  }
+  if(!link){ins.forEach(i=>i.onmidimessage=null);say(outs.length?"NO FM-1 ANSWERED: IT NEEDS RESON8 0.9.1 OR LATER, PLUGGED IN WITH USB":"NO MIDI DEVICES: PLUG THE FM-1 IN WITH USB, THEN CONNECT AGAIN",true);return;}
+  await readAll();
+}
+function readAll(){return job("READING THE FM-1",doRead);}
+async function doRead(){
+    dev=await link.hello();
+    $("st").textContent="FM-1 · RESON8 "+dev.ver;$("st").className="s on";
+    $("st2").textContent=(dev.run?"PLAYING":"STOPPED")+" · "+dev.free+" FREE BLOCKS";
+    $("hint").style.display="none";$("ui").style.display="";
+    projs=[];
+    for(let i=0;i<dev.nproj;i++){const used=dev.used>>>i&1;projs.push(used?{slot:i,...(await link.pinfo(i)||{})}:{slot:i,empty:true});prog((i+1)/(dev.nproj+dev.npatch));}
+    pats=[];
+    for(let k=0;k<dev.npatch;k++){pats.push({slot:k,...(await link.getPatch(k))});prog((dev.nproj+k+1)/(dev.nproj+dev.npatch));}
+    selP.clear();selT.clear();
+    say("READ: "+projs.filter(p=>!p.empty).length+" PROJECTS, "+pats.filter(p=>p.used).length+" PATCHES");
+}
+function sync(){
+  if(!dev)return;
+  const P=$("projs");P.innerHTML="";
+  for(const p of projs){const d=document.createElement("div");d.className="slot"+(p.empty?" empty":"")+(p.slot===dev.slot?" cur":"")+(selP.has(p.slot)?" sel":"");
+    d.innerHTML=`<div class="n">P${p.slot+1}</div><div class="v">${p.empty?"—":p.bpm+" BPM"}</div><div class="v" style="color:var(--dim)">${p.empty?"":p.pats+" PAT"}</div>`;
+    if(!p.empty)d.onclick=()=>{selP.has(p.slot)?selP.delete(p.slot):selP.add(p.slot);sync();};P.appendChild(d);}
+  const T=$("patches");T.innerHTML="";
+  for(const p of pats){const d=document.createElement("div");d.className="slot"+(p.used?"":" empty")+(selT.has(p.slot)?" sel":"");
+    d.innerHTML=`<div class="n">${p.slot+1}${p.used?`<span class="tag${p.eng?" va":""}">${p.eng?"VA":"DRUM"}</span>`:""}</div><div class="v">${p.used?esc(p.name):"—"}</div>`;
+    if(p.used)d.onclick=()=>{selT.has(p.slot)?selT.delete(p.slot):selT.add(p.slot);sync();};T.appendChild(d);}
+  $("pcount").textContent=projs.filter(p=>!p.empty).length+" OF "+dev.nproj+(selP.size?" · "+selP.size+" SELECTED":"");
+  $("tcount").textContent=pats.filter(p=>p.used).length+" OF "+dev.npatch+(selT.size?" · "+selT.size+" SELECTED":"");
+  if(!busy){$("pSave").disabled=!selP.size;$("tSave").disabled=!selT.size;}
+  drawIncoming();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function fetchProjects(slots){
+  const out=[];let i=0;
+  for(const s of slots){const p=projs[s];if(p.empty)continue;const data=await link.readProject(s,p.size,f=>prog((i+f)/slots.length));out.push({slot:s,bpm:p.bpm,pats:p.pats,data});i++;}
+  return out;
+}
+const patchesOf=slots=>slots.map(s=>pats[s]).filter(p=>p.used);
+function saveProjects(slots,name){job("READING PROJECTS",async()=>{const pr=await fetchProjects(slots);download(name,fileOf(pr.length>1?"projects":"project",pr,[],dev.ver,dev.patchSize));say("SAVED "+pr.length+" PROJECT"+(pr.length>1?"S":""));});}
+function savePatches(slots,name){const pt=patchesOf(slots);download(name,fileOf("patches",[],pt,dev.ver,dev.patchSize));say("SAVED "+pt.length+" PATCH"+(pt.length>1?"ES":""));}
+
+$("connect").onclick=connect;
+$("refresh").onclick=()=>link&&readAll();
+$("pNone").onclick=()=>{selP.clear();sync();};
+$("tNone").onclick=()=>{selT.clear();sync();};
+$("pSave").onclick=()=>{const s=[...selP].sort((a,b)=>a-b);saveProjects(s,s.length===1?`RESON8 P${s[0]+1} ${stamp()}.reson8`:`RESON8 ${s.length} projects ${stamp()}.reson8`);};
+$("pAll").onclick=()=>saveProjects(projs.filter(p=>!p.empty).map(p=>p.slot),`RESON8 all projects ${stamp()}.reson8`);
+$("tSave").onclick=()=>{const s=[...selT].sort((a,b)=>a-b);savePatches(s,s.length===1?`RESON8 ${pats[s[0]].name||"patch"} ${stamp()}.reson8`:`RESON8 ${s.length} patches ${stamp()}.reson8`);};
+$("tAll").onclick=()=>savePatches(pats.map(p=>p.slot),`RESON8 all patches ${stamp()}.reson8`);
+$("everything").onclick=()=>job("READING EVERYTHING",async()=>{const pr=await fetchProjects(projs.filter(p=>!p.empty).map(p=>p.slot));download(`RESON8 everything ${stamp()}.reson8`,fileOf("everything",pr,patchesOf(pats.map(p=>p.slot)),dev.ver,dev.patchSize));say("SAVED EVERYTHING: "+pr.length+" PROJECTS, "+patchesOf(pats.map(p=>p.slot)).length+" PATCHES");});
+$("open").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const f2=readFile(JSON.parse(await f.text()));
+    incoming={name:f.name,...f2,pt:f2.projects.map(p=>({...p,on:true,to:p.slot})),tt:f2.patches.map(p=>({...p,on:true}))};incoming.place="same";
+    say("OPENED "+f.name+": CHOOSE WHERE THINGS GO BELOW, THEN SEND");sync();$("incoming").scrollIntoView({behavior:"smooth"});
+  }catch(err){say(err.message||"THAT FILE COULD NOT BE READ",true);}
+};
+
+function freeSlots(n){const used=new Set(pats.filter(p=>p.used).map(p=>p.slot));const out=[];for(let k=0;k<dev.npatch&&out.length<n;k++)if(!used.has(k))out.push(k);return out;}
+function patchTargets(){
+  const list=incoming.tt.filter(p=>p.on);
+  if(incoming.place==="same")return list.map(p=>p.slot);
+  if(incoming.place==="free"){const f=freeSlots(list.length);return list.map((p,i)=>f[i]??-1);}
+  const s=incoming.start|0;return list.map((p,i)=>s+i<dev.npatch?s+i:-1);
+}
+function drawIncoming(){
+  const box=$("incoming");
+  if(!incoming){box.style.display="none";return;}
+  box.style.display="block";
+  const sizeOk=!incoming.tt.length||incoming.patchSize===dev.patchSize;
+  let h=`<h2>From the file <span>${esc(incoming.name)} · made on ${esc(incoming.fw||"?")}</span></h2>`;
+  if(incoming.pt.length){
+    h+=`<table><tr><th></th><th>Project</th><th>Tempo</th><th>Patterns</th><th>Into</th><th></th></tr>`;
+    incoming.pt.forEach((p,i)=>{const tgt=projs[p.to];
+      h+=`<tr><td><input type="checkbox" data-p="${i}" ${p.on?"checked":""}></td><td>P${p.slot+1}</td><td>${p.bpm} BPM</td><td>${p.pats}</td><td><select data-to="${i}">${projs.map(q=>`<option value="${q.slot}" ${q.slot===p.to?"selected":""}>P${q.slot+1}${q.empty?"":" (USED)"}</option>`).join("")}</select></td><td class="warn">${p.on&&tgt&&!tgt.empty?"REPLACES P"+(p.to+1):""}${p.on&&p.to===dev.slot?" · THE ONE IN HAND":""}</td></tr>`;});
+    h+=`</table>`;
+  }
+  if(incoming.tt.length){
+    const tg=patchTargets();let li=0;
+    h+=`<div class="bar" style="align-items:center">PATCHES INTO: <select id="place"><option value="same" ${incoming.place==="same"?"selected":""}>THE SAME NUMBERS</option><option value="free" ${incoming.place==="free"?"selected":""}>EMPTY PLACES</option><option value="start" ${incoming.place==="start"?"selected":""}>FROM NUMBER…</option></select>`+
+       (incoming.place==="start"?`<select id="start">${pats.map(p=>`<option value="${p.slot}" ${p.slot===(incoming.start|0)?"selected":""}>${p.slot+1}</option>`).join("")}</select>`:"")+`<button id="tAllIn">ALL</button><button id="tNoneIn">NONE</button></div>`;
+    h+=`<table><tr><th></th><th>Patch</th><th>Engine</th><th>Into</th><th></th></tr>`;
+    incoming.tt.forEach((p,i)=>{const t=p.on?tg[li++]:null,there=t!=null&&t>=0?pats[t]:null;
+      h+=`<tr><td><input type="checkbox" data-t="${i}" ${p.on?"checked":""}></td><td>${esc(p.name||"PATCH "+(p.slot+1))}</td><td>${p.eng?"VA":"DRUM"}</td><td>${!p.on?"":t<0?'<span class="warn">NO ROOM</span>':t+1}</td><td class="warn">${there&&there.used?"REPLACES "+esc(there.name):""}</td></tr>`;});
+    h+=`</table>`;
+    if(!sizeOk)h+=`<div class="note warn">These patches were made on a different RESON8 version whose sounds have another shape: they cannot go in.</div>`;
+  }
+  h+=`<div class="bar"><button class="go" id="send">Send to the FM-1</button><button id="drop">Close</button></div><div class="note">Projects go in only while the FM-1 is stopped. Nothing is sent until you press Send.</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{incoming.pt[c.dataset.p].on=c.checked;sync();});
+  box.querySelectorAll("[data-to]").forEach(c=>c.onchange=()=>{incoming.pt[c.dataset.to].to=+c.value;sync();});
+  box.querySelectorAll("[data-t]").forEach(c=>c.onchange=()=>{incoming.tt[c.dataset.t].on=c.checked;sync();});
+  if($("place"))$("place").onchange=e=>{incoming.place=e.target.value;sync();};
+  if($("start"))$("start").onchange=e=>{incoming.start=+e.target.value;sync();};
+  if($("tAllIn"))$("tAllIn").onclick=()=>{incoming.tt.forEach(p=>p.on=true);sync();};
+  if($("tNoneIn"))$("tNoneIn").onclick=()=>{incoming.tt.forEach(p=>p.on=false);sync();};
+  $("drop").onclick=()=>{incoming=null;sync();};
+  $("send").onclick=sendIncoming;
+  if(busy)box.querySelectorAll("button").forEach(b=>b.disabled=true);
+  const pt=incoming.pt.filter(p=>p.on),targets=pt.map(p=>p.to);
+  if(new Set(targets).size!==targets.length){$("send").disabled=true;box.insertAdjacentHTML("beforeend",`<div class="note warn">Two projects are going to the same place.</div>`);}
+  if(incoming.tt.length&&(!sizeOk||patchTargets().some(t=>t<0))&&incoming.tt.some(p=>p.on))$("send").disabled=true;
+}
+function sendIncoming(){
+  const pt=incoming.pt.filter(p=>p.on),tl=incoming.tt.filter(p=>p.on),tg=patchTargets();
+  const rep=pt.filter(p=>!projs[p.to].empty).length+tl.filter((p,i)=>pats[tg[i]]&&pats[tg[i]].used).length;
+  if(rep&&!confirm(`This replaces ${rep} thing${rep>1?"s":""} on the FM-1. Go ahead?`))return;
+  job("SENDING",async()=>{
+    const h=await link.hello();if(pt.length&&h.run)throw new Error(LK_ST[2]);
+    let i=0;const n=pt.length+(tl.length?1:0);
+    for(const p of pt){say("SENDING P"+(p.slot+1)+" INTO P"+(p.to+1));await link.writeProject(p.to,p.data,f=>prog((i+f)/n));i++;}
+    if(tl.length){for(let k=0;k<tl.length;k++){await link.putPatch(tg[k],tl[k].rec);prog((i+(k+1)/tl.length*.8)/n);}say("KEEPING THE PATCHES");await link.savePatches();}
+    incoming=null;
+    const done=`SENT ${pt.length} PROJECT${pt.length===1?"":"S"}, ${tl.length} PATCH${tl.length===1?"":"ES"}`;
+    await doRead();say(done);
+  });
+}
+</script>
+</body>
+</html>

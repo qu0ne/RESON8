@@ -1,0 +1,13 @@
+WARP-8 for the M-VAVE FM-1 - credits
+WARP-8 is built on AXIOM (Stephen, GPL-3.0): its boot, update and recovery code, graphics layer, fixed-point DSP toolkit
+(ax_dsp.h, ax_tables.h) and master bus (delay, reverb, compressor, limiter). The sequencer, percussion voice, sound and pattern
+generators, the pages and the storage in src/warp8/ are WARP-8's own, GPL-3.0.
+Drivers (screen, audio, keys, USB, flash, updates): Kitten Rack by Black Kitten Devices, built on Felucca (Leo Kuroshita,
+Huegelton Instruments), Modular-1 (morgulbrut) and Matryoshka (glvno), GPL-3.0.
+AXIOM's own credits to Mutable Instruments (Emilie Gillet, MIT) for the models its DSP toolkit grew from still apply to those
+shared files; WARP-8's voice is a different design (exciter, body, character, output) and does not use Plaits models.
+Composition profiles (BRAINDANCE, IDM, PLAID) are structural sketches written from published descriptions of how those styles
+are built. They are not copies of any artist's music, and the artists named are not involved.
+Fonts: Turret Road (Peter Hull) under the SIL Open Font License 1.1; DejaVu Sans Mono (Bitstream Vera / DejaVu licence) for the
+mono readouts. See LICENSES/.
+M-VAVE and FM-1 are trademarks of their owners; not affiliated with M-VAVE.

@@ -1,0 +1,4 @@
+output/
+cache/
+build-log.txt
+*.o

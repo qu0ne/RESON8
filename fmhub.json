@@ -1,0 +1,10 @@
+{
+  "what": "A hybrid 8-track drum and synth computer. Eight synthesized drum engines, or six plus a mono and a 3-voice poly synth, with a 64-step sequencer, patterns and song mode, two global envelopes, mutation, effects with mastering presets, MIDI per track and USB audio as a stereo mix or 8 dry tracks.",
+  "displayname": "RESON8",
+  "author": "r0dian / qu0ne",
+  "kinds": ["groove", "drums", "synth"],
+  "devices": ["m-vave-fm-1"],
+  "image": "docs/card.png",
+  "color": "#DCF000",
+  "sounds": "own"
+}
