@@ -6,5 +6,6 @@
   "devices": ["m-vave-fm-1"],
   "image": "docs/card.png",
   "color": "#DCF000",
-  "sounds": "own"
+  "sounds": "own",
+  "verify": "hub-912599a5"
 }
